@@ -189,8 +189,6 @@ STAGES = ("build", "check", "play")
 # interactive session (`tod`: no run is launched; it is his to start). `none` says it
 # was judged and needs none of them; empty means nobody has said yet.
 NEEDS = ("studio", "pc", "tod")
-# Read only by live ccdesk until CCDESK-411 merges there; deleted then (HUB-49).
-HUMAN_STAGES = ("play",)
 # A title is a name, read in lists; everything else goes in the notes.
 TITLE_MAX = 70
 
