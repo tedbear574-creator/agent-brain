@@ -15,6 +15,9 @@ python file.
 - **Writer id is derived, never manually set.** Basename of the user profile
   dir (`C:\Users\jsmith` → `jsmith`). `TICKETS_WRITER` env may override
   (agents), but nothing ever *requires* setting it.
+  A command run inside a Claude Code session (`CLAUDE_CODE_SESSION_ID` set) writes as `claude`, never as
+  the account it runs under, and its action carries the session id in `session`; the log shows it as
+  `claude (3f7eb37d)`.
 - **Single stdlib-only python file** (`tickets.py`, py3.10+), deployed by
   copying the file. No git dependency in any code path.
 - **Closure is never silent about evidence.** `close` hard-requires
