@@ -77,8 +77,9 @@ everything else), `comment` (text).
 ## Maps and waits
 
 For efforts too big for one session (the `wayfinder` skill). `kind` is empty
-(plain work), `map` or `grilling` (a decision talked through with the person
-who decides). A `map` ticket charts one effort: its notes hold the
+(plain work), `map`, `grilling` (a decision talked through with the person
+who decides) or `design` (a question answered by a design doc; ccdesk's
+`ccdesk work` runs it through its built-in design chain, so a kind audit keeps it). A `map` ticket charts one effort: its notes hold the
 destination, the fog (not yet specified) and what is out of scope. `map` on another ticket is the map's
 permanent id (the map must have kind `map`; a map with tickets on it can't
 change kind). `after` is a list of permanent ids the ticket waits on; a

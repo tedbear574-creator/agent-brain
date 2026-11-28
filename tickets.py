@@ -165,8 +165,10 @@ STATUS_CLOSED = "closed"
 
 # What kind of ticket it is. Plain work has no kind. A "map" charts one big
 # effort (its notes hold the destination and the fog); a "grilling" is a
-# decision talked through with the person who decides.
-KINDS = ("map", "grilling")
+# decision talked through with the person who decides; a "design" is a question
+# answered by a design doc (ccdesk's built-in design chain reads this kind:
+# CCDESK-416, ccdesk docs/design/design-tickets.md; keep it in a kind audit).
+KINDS = ("map", "grilling", "design")
 # Where a piece of work stands on its way to shipped, in order. A ticket may
 # enter at any stage and skip stages; `play` is the one where the work waits
 # on the person the board belongs to, not on a session.
