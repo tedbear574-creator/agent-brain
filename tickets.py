@@ -44,6 +44,12 @@ from _common import append_with_retry, home_writer_name, safe_name
 # account (the last part of their home folder: C:\Users\jsmith -> jsmith), so
 # nobody ever has to type or remember an identifier. Automated helpers can set
 # TICKETS_WRITER to write under their own name, but it is never required.
+# A command run inside a Claude Code session (CLAUDE_CODE_SESSION_ID is set)
+# writes as "claude", never as the person whose account it runs under, and its
+# action carries the session's id ("session").
+
+AGENT_WRITER = "claude"
+SESSION_ENV = "CLAUDE_CODE_SESSION_ID"
 
 
 def writer_id() -> str:
@@ -51,6 +57,8 @@ def writer_id() -> str:
     override = os.environ.get("TICKETS_WRITER")
     if override and override.strip():
         return safe_name(override.strip())
+    if os.environ.get(SESSION_ENV, "").strip():
+        return AGENT_WRITER
     return safe_name(home_writer_name()) or "unknown"
 
 
@@ -113,6 +121,9 @@ def append_event(root: str, event: dict) -> None:
     two local processes touch the same file at once.
     """
     writer = event["writer"]
+    sid = os.environ.get(SESSION_ENV, "").strip()
+    if writer == AGENT_WRITER and sid and "session" not in event:
+        event = {**event, "session": sid}
     os.makedirs(_events_dir(root), exist_ok=True)
     line = json.dumps(event, ensure_ascii=False) + "\n"
     append_with_retry(_writer_path(root, writer), line)
@@ -1428,7 +1439,7 @@ def cmd_log(args) -> int:
 
 def _describe_event(ev: dict) -> str:
     ts = ev.get("ts", "")
-    who = ev.get("writer", "someone")
+    who = ev.get("writer", "someone") + (f" ({ev['session'][:8]})" if ev.get("session") else "")
     verb = ev.get("verb")
     if verb == "open":
         return f"{ts}  {who} opened it: {ev.get('title','')}"

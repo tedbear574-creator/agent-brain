@@ -90,8 +90,19 @@ def test_root_from_env(tmp_path, monkeypatch, capsys):
 # --------------------------------------------------------------------------- #
 
 
+def test_a_command_inside_a_claude_session_writes_as_claude_with_its_session(monkeypatch, tmp_path):
+    root = make_board(tmp_path, monkeypatch)
+    monkeypatch.delenv("TICKETS_WRITER", raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "3f7eb37d-aaaa")
+    assert tickets.writer_id() == "claude"
+    t = tickets.act_open(root, title="x")
+    ev = [e for e in tickets.sorted_events(root) if e.get("id") == t["id"]][0]
+    assert ev["writer"] == "claude" and ev["session"] == "3f7eb37d-aaaa"
+
+
 def test_writer_from_home_basename(monkeypatch):
     monkeypatch.delenv("TICKETS_WRITER", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
     monkeypatch.setattr(os.path, "expanduser", lambda p: r"C:\Users\jsmith")
     assert tickets.writer_id() == "jsmith"
 
