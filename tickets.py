@@ -190,7 +190,7 @@ STAGES = ("build", "check", "play")
 # was judged and needs none of them; empty means nobody has said yet.
 NEEDS = ("studio", "pc", "tod")
 # A title is a name, read in lists; everything else goes in the notes.
-TITLE_MAX = 70
+TITLE_MAX = 100
 
 
 def _norm_prefix(s) -> str:
@@ -520,12 +520,7 @@ def _check_stage(stage: str) -> str:
 
 def _check_title(title: str) -> str:
     title = " ".join((title or "").split())
-    if len(title) > TITLE_MAX:
-        raise TicketError(
-            f"That title is {len(title)} characters; the limit is "
-            f"{TITLE_MAX}. A title is a short name for the ticket (what it "
-            f"is, in a few plain words). Put the rest in --notes.")
-    return title
+    return title    # TITLE_MAX is asked for, never enforced: a retry costs more than a long title
 
 
 def _check_needs(needs: str) -> str:
@@ -2273,7 +2268,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("open", help="add a new ticket")
     _add_root(p)
-    p.add_argument("title", help="what the ticket is about")
+    p.add_argument("title", help=f"the ticket's name, under {TITLE_MAX} characters; the rest goes in --notes")
     p.add_argument("--owner", help="who will do it (defaults to nobody yet)")
     p.add_argument("--due", help="an outside deadline — a client, a filing, "
                                  "someone waiting; not a plan for when to work on it")

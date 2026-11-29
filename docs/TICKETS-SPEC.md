@@ -156,7 +156,7 @@ semantics. Gate: `python -m pytest tests/test_tickets.py -q`.
 
 ## Title and notes
 
-`title` is the ticket's name, read in lists: at most 70 characters (`TITLE_MAX`), refused at `open` and at an `edit` that sets it. Everything else about the ticket (what is wrong, where, the plan, the file to read) goes in `notes`. A ticket written before the limit keeps its long title until someone renames it; its other fields edit as usual.
+`title` is the ticket's name, read in lists: asked to be under 100 characters (`TITLE_MAX`, said in `open --help`) and never refused for length: a retry costs more than a long title (Tod, 2026-11-28). Everything else about the ticket (what is wrong, where, the plan, the file to read) goes in `notes`.
 
 ## Stage
 

@@ -1348,25 +1348,6 @@ def test_stage_set_moved_cleared_and_checked(tmp_path, monkeypatch):
         run("edit", "--root", root, "--ticket", "1", "--stage", "review")
 
 
-def test_a_long_title_is_refused_and_an_old_long_one_still_edits(
-        tmp_path, monkeypatch):
-    as_writer(monkeypatch, "tod")
-    root = str(tmp_path / "b")
-    run("init", "--root", root, "--prefix", "T", "--name", "T")
-    long = "x" * (tickets.TITLE_MAX + 1)
-    with pytest.raises(SystemExit):
-        run("open", "--root", root, long)
-    assert tickets.board_state(root) == {}
-    # A ticket written before the limit keeps working: its other fields edit.
-    tickets.append_event(root, {"ts": "2026-01-01T00:00:00", "writer": "tod",
-                                "verb": "open", "id": "aaaaaaaa",
-                                "title": long, "propose_n": 1})
-    run("edit", "--root", root, "--ticket", "1", "--owner", "tod")
-    assert tickets.board_state(root)["aaaaaaaa"]["owner"] == "tod"
-    with pytest.raises(SystemExit):
-        run("edit", "--root", root, "--ticket", "1", "--title", long)
-
-
 def test_concurrent_appends_from_several_processes_lose_no_line(tmp_path):
     """HUB-48: plain append mode is not atomic between processes on Windows; lines were lost and torn."""
     import subprocess
