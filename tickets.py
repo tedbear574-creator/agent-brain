@@ -2239,9 +2239,9 @@ def _add_map_args(p) -> None:
     p.add_argument("--stage", help="where the work stands: build, check or "
                                    "play (play waits on the board's owner; "
                                    "empty clears it)")
-    p.add_argument("--priority", help="must (something real stops or breaks "
-                                      "if it is ignored) or later (worth "
-                                      "doing, nothing depends on it)")
+    p.add_argument("--priority", help="the build queue's order, not importance: "
+                                      "must runs ahead of other tickets, "
+                                      "later after them (empty clears it)")
     p.add_argument("--needs", help="what the next run needs that only some "
                                    "machines have: studio, pc, tod, or none (empty "
                                    "clears it: not judged yet)")
