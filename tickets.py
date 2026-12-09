@@ -891,9 +891,10 @@ def act_close(root: str, ticket_token: str, *, source: str,
     t = _act_mutate(root, ticket_token, "close", build, writer=writer)
     if t["status"] != STATUS_CLOSED:
         # Never report a close that the board does not show.
+        key = key_of(load_config(root)["prefix"], t)
         _die(f"The close was recorded but the board still shows "
-             f"{t['id']} as {t['status']}: another action on it replays "
-             f"after this one. Check `tickets log -t {t['id']}`.")
+             f"{key} as {t['status']}: another action on it replays "
+             f"after this one. Check `tickets log -t {key}`.")
     return t
 
 
