@@ -1372,3 +1372,77 @@ def test_an_edit_in_the_same_second_as_its_open_by_another_writer_is_kept(tmp_pa
     write_raw(root, "router", [{"ts": "2026-11-26T21:06:16", "writer": "router", "verb": "edit",
                                 "id": "aaaaaa", "needs": "pc"}])
     assert tickets.board_state(root)["aaaaaa"]["needs"] == "pc"
+
+
+# --------------------------------------------------------------------------- #
+# AGENT-BRAIN-60: show on any character, close never silent, map close guard   #
+# --------------------------------------------------------------------------- #
+
+
+def test_show_writes_characters_outside_the_code_page(tmp_path, monkeypatch):
+    """Output to a pipe on Windows is cp1252; a star in the notes crashed show."""
+    import io
+    root = make_board(tmp_path, monkeypatch)
+    run("open", "star", "--root", root, "--notes", "rated ★, ≈ 3 days")
+    buf = io.BytesIO()
+    pipe = io.TextIOWrapper(buf, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", pipe)
+    assert run("show", "-t", "1", "--root", root) == 0
+    sys.stdout.flush()
+    assert "rated ★, ≈ 3 days" in buf.getvalue().decode("utf-8")
+
+
+def test_close_after_block_from_a_clock_ahead_still_closes(
+        tmp_path, monkeypatch, capsys):
+    """A block stamped by a machine whose clock runs ahead (a UTC cloud session
+    beside a local-time PC) must not outrank the close written after it."""
+    root = make_board(tmp_path, monkeypatch)
+    run("open", "blocked then closed", "--root", root)
+    tid = tickets.board_state(root)
+    tid = next(iter(tid))
+    write_raw(root, "claude", [{"ts": "2999-01-01T10:00:00", "writer": "claude",
+                                "verb": "block", "id": tid, "reason": "x"}])
+    run("close", "-t", "1", "--root", root, "--source", "proof doc")
+    t = tickets.board_state(root)[tid]
+    assert t["status"] == "closed"
+    assert "Closed" in capsys.readouterr().out
+    run("reopen", "-t", "1", "--root", root)
+    assert tickets.board_state(root)[tid]["status"] == "open"
+
+
+def test_close_that_does_not_land_is_an_error_not_a_proof_line(
+        tmp_path, monkeypatch, capsys):
+    root = make_board(tmp_path, monkeypatch)
+    run("open", "raced", "--root", root)
+    tid = next(iter(tickets.board_state(root)))
+    real = tickets.append_event
+
+    def append_then_race(r, ev):
+        real(r, ev)
+        if ev["verb"] == "close":   # someone's block lands after it
+            write_raw(r, "zed", [{"ts": ev["ts"], "writer": "zed",
+                                  "verb": "block", "id": tid, "reason": "y"}])
+    monkeypatch.setattr(tickets, "append_event", append_then_race)
+    with pytest.raises(SystemExit) as e:
+        run("close", "-t", "1", "--root", root, "--source", "proof")
+    assert e.value.code == 1
+    out = capsys.readouterr()
+    assert "proof:" not in out.out
+    assert "still shows" in out.err
+
+
+def test_close_map_with_open_tickets_refused(tmp_path, monkeypatch, capsys):
+    root = make_board(tmp_path, monkeypatch)
+    run("open", "the map", "--kind", "map", "--root", root)
+    run("open", "on it", "--map", "1", "--root", root)
+    run("open", "done on it", "--map", "1", "--root", root)
+    run("close", "-t", "3", "--root", root, "--source", "doc")
+    with pytest.raises(SystemExit):
+        run("close", "-t", "1", "--root", root, "--source", "doc")
+    err = capsys.readouterr().err
+    assert "ACME-DOC-2" in err and "ACME-DOC-3" not in err
+    assert tickets.board_state(root)
+    assert all(t["status"] != "closed" for t in tickets.board_state(root).values()
+               if t["title"] == "the map")
+    run("close", "-t", "2", "--root", root, "--source", "doc")
+    assert run("close", "-t", "1", "--root", root, "--source", "doc") == 0
