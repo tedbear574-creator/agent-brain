@@ -32,7 +32,9 @@ python file.
 - **Any character prints.** The CLI writes its output as UTF-8 whatever the
   system code page, so a ticket's text with characters outside cp1252 (a
   star, an approximately-equals sign) prints on Windows when the output goes
-  to a pipe or a file, without `PYTHONIOENCODING`.
+  to a pipe or a file, without `PYTHONIOENCODING`. A program reading it
+  decodes UTF-8 (e.g. `subprocess.run(..., encoding="utf-8")`), not the code
+  page.
 - **Dates are external deadlines** (client, filing, a person waiting), never
   a schedule for agent work. Say so in `--due` help text.
 - **Plain words in every human-facing output** (board, page, errors): readers
