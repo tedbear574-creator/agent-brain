@@ -1,0 +1,42 @@
+# The work queue's manifest for this repo (ccdesk docs/router.md "Manifest"): what `ccdesk work KEY` runs.
+# One session builds the ticket, a fresh check judges it, and what the check approves merges through the gate
+# here; the queue's record-keeper then brings the docs up to what landed.
+
+[work]
+chain = "build"
+
+[work.chains]
+build = ["build", "check", "merge"]
+
+[work.steps.build]
+kind = "agent"
+brief = "ccdesk:own"
+uses = ["session"]
+tries = 3
+next = { done = "check" }
+
+[work.steps.check]
+kind = "agent"
+brief = "ccdesk:check-code"
+uses = ["session"]
+tries = 2
+next = { match = "merge", mismatch = "build" }
+repeat = { mismatch = 2 }
+
+[work.steps.merge]
+kind = "merge"
+gate = ["python -m pytest tests/ -q"]
+uses = ["gate"]
+auto = true
+tries = 2
+on_fail = "merge-fix"
+then_stage = "close"
+
+[work.steps.merge-fix]
+kind = "agent"
+brief = "ccdesk:merge-fix"
+uses = ["session"]
+place = "pc"
+fresh = true
+tries = 2
+next = { match = "merge", mismatch = "build" }
