@@ -33,7 +33,7 @@ import sys
 import threading
 import time
 import urllib.parse
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from _common import append_with_retry, home_writer_name, safe_name
 
@@ -800,12 +800,36 @@ def _act_mutate(root: str, ticket_token: str, verb: str, build,
     cfg = load_config(root)
     tickets = board_state(root)
     t = resolve_ticket(tickets, cfg["prefix"], ticket_token)
-    event = {"ts": _now(), "writer": writer, "verb": verb, "id": t["id"]}
+    event = {"ts": _ts_after(sorted_events(root), t["id"]), "writer": writer,
+             "verb": verb, "id": t["id"]}
     build(event, t, writer, cfg, tickets)
     append_event(root, event)
     # Re-fold so the returned ticket reflects the change just made — the CLI
     # prints from it and the web server hands it straight back to the page.
     return fold(sorted_events(root), board_prefix=cfg["prefix"])[t["id"]]
+
+
+def _ts_after(events: list[dict], tid: str) -> str:
+    """The time stamp for a new action on ticket ``tid``: now, or one second
+    after the ticket's latest action when that one is stamped at or after now.
+
+    The board replays actions by time stamp, and stamps are each machine's own
+    local clock. An action written on a machine whose clock is behind (another
+    time zone, a cloud session on UTC, plain drift) would otherwise replay
+    *before* what its writer just saw: a close after a block replayed first and
+    the ticket stayed blocked (SAWMILL-1235, SAWMILL-1327). Stamping strictly
+    after the ticket's own history makes every action land where its writer
+    put it. Stored actions are untouched."""
+    now = _now()
+    latest = max((ev.get("ts", "") for ev in events if ev.get("id") == tid),
+                 default="")
+    if latest < now:
+        return now
+    try:
+        return (datetime.strptime(latest[:19], "%Y-%m-%dT%H:%M:%S")
+                + timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return now
 
 
 def act_claim(root: str, ticket_token: str, *, owner: str | None = None,
@@ -852,10 +876,25 @@ def act_close(root: str, ticket_token: str, *, source: str,
         raise TicketError(_close_source_hint(writer))
 
     def build(ev, t, w, cfg, tickets):
+        if t["kind"] == "map":
+            kids = [o for o in tickets.values()
+                    if o.get("map") == t["id"] and o["status"] != STATUS_CLOSED]
+            if kids:
+                keys = ", ".join(key_of(cfg["prefix"], o) for o in
+                                 sorted(kids, key=lambda o: (o["n"], o["nsfx"])))
+                _die(f"{key_of(cfg['prefix'], t)} is a map with tickets still "
+                     f"open on it ({keys}). Close them or move them off "
+                     f"(edit --map \"\") first.")
         ev["source"] = source
         if note and note.strip():
             ev["note"] = note.strip()
-    return _act_mutate(root, ticket_token, "close", build, writer=writer)
+    t = _act_mutate(root, ticket_token, "close", build, writer=writer)
+    if t["status"] != STATUS_CLOSED:
+        # Never report a close that the board does not show.
+        _die(f"The close was recorded but the board still shows "
+             f"{t['id']} as {t['status']}: another action on it replays "
+             f"after this one. Check `tickets log -t {t['id']}`.")
+    return t
 
 
 def act_edit(root: str, ticket_token: str, *, fields: dict,
@@ -2392,7 +2431,25 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def _utf8_output() -> None:
+    """Write the console output as UTF-8 whatever the system's code page.
+
+    A ticket's text can hold any character (a star, an approximately-equals
+    sign); on Windows, output that goes to a pipe or a file is encoded in the
+    code page (cp1252), which has no such characters, so `show` crashed
+    (COMBO-76, ENDLESS-69, HORDE-150). UTF-8 has every character, and a
+    Windows console is written through its own Unicode path either way."""
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", "") or "").lower().replace("-", "")
+        if enc != "utf8" and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv=None) -> int:
+    _utf8_output()
     ap = build_parser()
     args = ap.parse_args(argv)
     try:

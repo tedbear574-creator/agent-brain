@@ -24,7 +24,15 @@ python file.
   `--source`: free text — a document NAME is fine (no path needed), a commit,
   a url, a conversation description — or the explicit attestation fallback
   `person:<writer>` ("the person closing is the source"). The error message
-  on a missing source explains exactly this.
+  on a missing source explains exactly this. `close` reports a ticket closed
+  only when the board, folded again after the write, shows it closed;
+  otherwise it exits non-zero saying what the board shows instead. A map
+  can't be closed while a ticket on it is still open: the error names them
+  (close them, or move them off with `edit --map ""`).
+- **Any character prints.** The CLI writes its output as UTF-8 whatever the
+  system code page, so a ticket's text with characters outside cp1252 (a
+  star, an approximately-equals sign) prints on Windows when the output goes
+  to a pipe or a file, without `PYTHONIOENCODING`.
 - **Dates are external deadlines** (client, filing, a person waiting), never
   a schedule for agent work. Say so in `--due` help text.
 - **Plain words in every human-facing output** (board, page, errors): readers
@@ -76,6 +84,13 @@ title/owner/due/notes/prefix/kind/map/after/priority/stage/needs; `after` replac
 "where this stands"; only the latest shows on board/page/csv, every earlier
 one stays recoverable in the log because updates are appended events like
 everything else), `comment` (text).
+
+`ts` is the writing machine's local clock, so two machines' stamps can be
+hours apart (a UTC cloud session beside a local-time PC). An action on an
+existing ticket is therefore stamped now, or one second after that ticket's
+latest action when that one is stamped at or after now: it always replays
+after everything its writer saw, whichever clock wrote the earlier action.
+Stored actions are never rewritten; this needs no migration.
 
 ## Maps and waits
 
