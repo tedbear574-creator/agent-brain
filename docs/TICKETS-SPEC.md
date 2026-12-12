@@ -159,11 +159,12 @@ quiet. `--no-open` suppresses auto-opening the browser.
 
 ## Tests + gate
 
-`tests/test_tickets.py` (pytest): fold determinism (shuffled file read order,
-same board); propose_n collision race renumbers only the loser; close without
-source rejected with the attestation hint; writer derivation + env override;
-id resolution (n / PREFIX-n / hash); page + csv generation; reopen/edit
-semantics. Gate: `python -m pytest tests/test_tickets.py -q`.
+`tests/test_tickets.py` (pytest): the fold (determinism under shuffled read
+order, number clashes and moves suffix only the later ticket), id resolution,
+status verbs, close's source rule, board/page/export output, maps and waits,
+cross-process appends, and the local server (token and origin guard, actions,
+idle exit). Each test guards a mistake nothing cheaper catches; the suite runs
+in a few seconds. Gate: `python -m pytest tests/ -q`.
 
 ## Priority
 
