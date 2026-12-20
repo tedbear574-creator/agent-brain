@@ -19,8 +19,7 @@ Two stdlib-only pieces:
   Read by ccdesk (`tickets_board.py`, the web board), life-ops (`heartbeat.py`, the daily push),
   bluestone (operator runs).
 
-- **`hooks/session_start.py`** — the SessionStart hook: Tod's profile (`global-kb/user.md`), the
-  tickets due today or overdue, and pending phone replies (`global-kb/inbox.md`). Silent inside
+- **`hooks/session_start.py`** — the SessionStart hook: pending phone replies (`global-kb/inbox.md`). Silent inside
   delegated runs (`CCDESK_ROLE` set). The wired copy is `~/.claude/hooks/session_start.py`;
   copy the file there after editing it.
 
